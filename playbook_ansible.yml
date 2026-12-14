@@ -85,6 +85,12 @@
         dest: /opt/wordpress/docker-compose.yml
         mode: "0644"
 
+    - name: Copiar .env para a VM
+      copy:
+        src: .env
+        dest: /opt/wordpress/.env
+        mode: "0600"
+
     - name: Executar docker compose up -d
       command: docker compose up -d
       args:

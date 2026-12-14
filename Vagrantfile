@@ -1,36 +1,32 @@
-# -*- mode: ruby -*-
-# vi: set ft=ruby :
-
 Vagrant.configure("2") do |config|
-  # Box Debian Bookworm
+  # General Vagrant VM configuration.
   config.vm.box = "debian/bookworm64"
-
-  # Desabilita geração de chaves SSH
   config.ssh.insert_key = false
 
-  # Hostname: nome1.nome2
-  config.vm.hostname = "wagner.wilson"
-
-  # Rede privada
-  config.vm.network "private_network", ip: "192.168.56.104"
-
-  # Configuração da VM (VirtualBox)
-  config.vm.provider "virtualbox" do |vb|
-    vb.memory = 1024
-    vb.name   = "wagner-wilson-projeto02"
-  end
-
-  # Desabilita verificação de Guest Additions
   if Vagrant.has_plugin?("vagrant-vbguest")
     config.vbguest.auto_update = false
   end
-  config.vm.provider "virtualbox" do |vb|
-    vb.customize ["modifyvm", :id, "--audio", "none"]
+
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  config.vm.provider :virtualbox do |v|
+    v.memory = 1024
+    v.check_guest_additions = false
   end
 
-  # Provisionamento via Ansible
-  config.vm.provision "ansible" do |ansible|
-    ansible.playbook = "playbook_ansible.yml"
-    ansible.verbose  = "v"
+  config.trigger.before :"Vagrant::Action::Builtin::WaitForCommunicator", type: :action do |t|
+    t.warn = "Interrompe o servidor dhcp do virtualbox"
+    t.run = {inline: "vboxmanage dhcpserver stop --interface vboxnet0"}
+  end
+
+  # www server - Wagner
+  config.vm.define "www" do |www|
+    www.vm.hostname = "www.wagner.devops"
+    www.vm.network :private_network, ip: "192.168.56.104"
+
+    www.vm.provision "ansible" do |ansible|
+      ansible.compatibility_mode = "2.0"
+      ansible.playbook = "playbook_ansible.yml"
+    end
   end
 end
